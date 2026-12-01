@@ -45,14 +45,14 @@ describe("cli", () => {
 
     const check = run();
     assert.equal(check.code, 0, check.stderr);
-    assert.match(check.stdout, /within baseline/);
+    assert.match(check.stdout, /No new suppressions/);
   });
 
   it("fails once a suppression is added", () => {
     writeFileSync(join(root, "src", "b.ts"), "// @ts-expect-error\nexport const b = 1;\n");
     const { code, stderr } = run();
     assert.equal(code, 1);
-    assert.match(stderr, /type-checker suppressions: 2 \(baseline 1, \+1\)/);
+    assert.match(stderr, /type-checker suppressions rose from 1 to 2/);
     assert.match(stderr, /src\/b\.ts:1/);
   });
 
@@ -71,7 +71,7 @@ describe("cli", () => {
     );
     const check = run("--config", "census.config.ts", "--export", "census");
     assert.equal(check.code, 0, check.stderr);
-    assert.match(check.stdout, /within baseline/);
+    assert.match(check.stdout, /No new suppressions/);
 
     const missing = run("--config", "census.config.ts");
     assert.notEqual(missing.code, 0);

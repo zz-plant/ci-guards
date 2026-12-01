@@ -203,17 +203,17 @@ describe("compareToBaseline", () => {
 
     const loose = compareToBaseline(census, { ...census.counts, skippedTests: 5 }, 1);
     assert.equal(loose.ok, true);
-    assert.deepEqual(loose.improvements, ["skipped or todo tests: 2 (baseline 5): lower it to 2"]);
+    assert.deepEqual(loose.improvements, ["skipped or todo tests fell from 5 to 2. Set baseline.skippedTests to 2."]);
   });
 
   it("fails when a count rises, listing the sites, and when the test floor is breached", () => {
     const census = fullCensus();
     const verdict = compareToBaseline(census, { ...census.counts, typeSuppressions: 1, disabledLintRules: 0 }, 3);
     assert.equal(verdict.ok, false);
-    assert.match(verdict.errors[0] ?? "", /^type-checker suppressions: 2 \(baseline 1, \+1\)/);
+    assert.match(verdict.errors[0] ?? "", /^type-checker suppressions rose from 1 to 2\. /);
     assert.match(verdict.errors[1] ?? "", /src\/a\.ts:4/);
-    assert.ok(verdict.errors.some((line) => line === "    off: no-console"));
-    assert.ok(verdict.errors.some((line) => /test files: 2 \(floor 3\)/.test(line)));
+    assert.ok(verdict.errors.some((line) => line === "    turned off: no-console"));
+    assert.ok(verdict.errors.some((line) => /test files fell to 2, below the minimum of 3/.test(line)));
   });
 
   it("treats a baseline key the census has no count for as zero", () => {

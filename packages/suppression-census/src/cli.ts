@@ -19,6 +19,7 @@ import { pathToFileURL } from "node:url";
 import {
   censusFromConfig,
   compareToBaseline,
+  labelFor,
   parseConfig,
   readConfig,
   takeCensus,
@@ -83,24 +84,30 @@ const main = async (): Promise<number> => {
 
   const verdict = compareToBaseline(census, config.baseline, config.minimumTestFiles);
 
-  if (verdict.improvements.length > 0) {
-    console.log(`\n⚠ BASELINE IS LOOSE. Tighten it in ${relative(process.cwd(), configPath)}:`);
-    for (const improvement of verdict.improvements) console.log(`  ⚠ ${improvement}`);
+  const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+  const headline = verdict.ok ? "✅ No new suppressions." : "❌ Suppressions rose above the baseline.";
+  console.log(`\n${headline} Scanned ${plural(census.filesScanned, "file")}, including ${plural(census.testFiles, "test file")}.\n`);
+
+  const keys = Object.keys(census.counts);
+  const width = Math.max(...keys.map((key) => labelFor(key).length));
+  for (const key of keys) {
+    const allowed = config.baseline[key];
+    console.log(`  ${labelFor(key).padEnd(width)}  ${census.counts[key]}${allowed === undefined ? " (not checked)" : ` of ${allowed} allowed`}`);
   }
 
   if (census.lintRules && census.lintRules.scoped.length > 0) {
-    console.log(`\n  ℹ off globally, enforced by an override (not counted): ${census.lintRules.scoped.join(", ")}`);
+    console.log(`\n  ℹ Not counted, because an override turns them on for some files: ${census.lintRules.scoped.join(", ")}`);
   }
 
-  const summary = Object.entries(census.counts)
-    .map(([key, value]) => `${key} ${value}/${config.baseline[key] ?? "–"}`)
-    .join(", ");
-  console.log(
-    `\n${verdict.ok ? "✅ Suppression census within baseline" : "❌ SUPPRESSIONS ROSE:"}  (${summary}, ${census.testFiles} test files, ${census.filesScanned} scanned)\n`,
-  );
+  if (verdict.improvements.length > 0) {
+    console.log(`\n⚠ Some counts fell. Lower the baseline in ${relative(process.cwd(), configPath)} to keep the improvement:`);
+    for (const improvement of verdict.improvements) console.log(`  ⚠ ${improvement}`);
+  }
 
   if (!verdict.ok) {
-    for (const error of verdict.errors) console.error(`  ❌ ${error}`);
+    console.error("");
+    // Matching sites are indented under their category; only the category line gets the mark.
+    for (const error of verdict.errors) console.error(error.startsWith(" ") ? `    ${error}` : `  ❌ ${error}`);
     return 1;
   }
   return 0;

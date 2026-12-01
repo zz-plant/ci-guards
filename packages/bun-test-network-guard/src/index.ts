@@ -219,11 +219,12 @@ const DEFAULT_ALLOW_ENV = "TEST_ALLOW_NETWORK";
 const LABEL = "[test-network-guard]";
 
 const defaultExplanation = (allowEnv: string, hint?: string) =>
-  `${LABEL} This suite serves its own upstreams so a run means the same thing on every box.\n` +
-  "  Serve one: pass a fixture fetcher into the code under test, assign globalThis.fetch in the test and\n" +
-  '  restore it after, or start a server with Bun.serve({ hostname: "127.0.0.1", port: 0 }).\n' +
+  `${LABEL} Tests in this suite may not reach the internet, so they give the same result on every machine.\n` +
+  "  Give the test its own data instead: pass a fake fetch function into the code under test, replace\n" +
+  "  globalThis.fetch in the test and restore it afterwards, or start a local server with\n" +
+  '  Bun.serve({ hostname: "127.0.0.1", port: 0 }).\n' +
   (hint ? `  ${hint}\n` : "") +
-  `  To exercise the real upstream on purpose: ${allowEnv}=1.\n`;
+  `  To let a run reach the internet on purpose, set ${allowEnv}=1.\n`;
 
 /** Where the guard's own frames live, so a recorded attempt names its caller instead. */
 const OWN_FILE = new URL(import.meta.url).pathname;
@@ -334,12 +335,15 @@ export function createGuardedWebSocket(RealWebSocket: typeof WebSocket, guard: N
 }
 
 /** Every refusal the installed guard has not yet charged to a test, as one error. */
-const chargeError = (refused: readonly string[], phase: string): Error =>
-  new Error(
-    `${LABEL} ${phase} tried to reach the network ${refused.length} time(s). The call was refused, but the code under test ` +
-      "caught the error, so nothing else would have failed:\n" +
+const chargeError = (refused: readonly string[], phase: string): Error => {
+  const once = refused.length === 1;
+  return new Error(
+    `${LABEL} ${phase} tried to reach the internet ${once ? "once" : `${refused.length} times`}. ` +
+      `The guard blocked ${once ? "it" : "every attempt"}, but the code under test caught the error, ` +
+      "so without this check the test would have passed:\n" +
       refused.map((attempt) => `  - ${attempt}`).join("\n"),
   );
+};
 
 let mockedNodeModules = false;
 
