@@ -12,7 +12,7 @@
     },
     "packages/bun-test-network-guard": {
       "name": "bun-test-network-guard",
-      "version": "0.1.0",
+      "version": "0.2.2",
       "devDependencies": {
         "bun-types": "^1.3.14",
         "typescript": "^5.9.2",
@@ -20,7 +20,7 @@
     },
     "packages/landmark-audit": {
       "name": "landmark-audit",
-      "version": "0.1.0",
+      "version": "0.1.2",
       "bin": {
         "landmark-audit": "./dist/cli.js",
       },
@@ -31,7 +31,7 @@
     },
     "packages/suppression-census": {
       "name": "suppression-census",
-      "version": "0.1.0",
+      "version": "0.1.2",
       "bin": {
         "suppression-census": "dist/cli.js",
       },
