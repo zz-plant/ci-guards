@@ -8,11 +8,13 @@ Stop `bun test` from reaching the internet. Any connection to a remote host thro
 
 ```console
 $ bun test
-[test-network-guard] This suite serves its own upstreams so a run means the same thing on every box.
-  Serve one: pass a fixture fetcher into the code under test, or assign globalThis.fetch in the test and restore it after.
-  To exercise the real upstream on purpose: TEST_ALLOW_NETWORK=1.
+[test-network-guard] Tests in this suite may not reach the internet, so they give the same result on every machine.
+  Give the test its own data instead: pass a fake fetch function into the code under test, replace
+  globalThis.fetch in the test and restore it afterwards, or start a local server with
+  Bun.serve({ hostname: "127.0.0.1", port: 0 }).
+  To let a run reach the internet on purpose, set TEST_ALLOW_NETWORK=1.
 
-error: [test-network-guard] This test tried to reach the network 1 time(s). The call was refused, but the code under test caught the error, so nothing else would have failed:
+error: [test-network-guard] This test tried to reach the internet once. The guard blocked it, but the code under test caught the error, so without this check the test would have passed:
   - fetch to https://api.example.com, from getPrice (src/price.ts:12:9) while test/price.test.ts was running
 (fail) reads the price
 ```

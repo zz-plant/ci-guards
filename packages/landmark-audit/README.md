@@ -8,18 +8,22 @@ Check every page of a running web app for a working "skip to content" link. Each
 
 ```console
 $ landmark-audit --base-url http://127.0.0.1:3000 --routes /,/streamed,/dup,/dead,/down
-Auditing 5 routes at http://127.0.0.1:3000 for main-landmark ownership.
+Checking 5 pages at http://127.0.0.1:3000 for one <main> landmark and a skip link.
 
 ✗ /dup  (http://127.0.0.1:3000/dup)
     Expected exactly 1 <main>; found 2 <main> elements.
     Expected exactly 1 id="main-content"; found 2 elements.
+    Expected id="main-content" on the page's <main>; found 2.
 
 ✗ /dead
-    Links to #nowhere, which no audited route renders.
+    Links to #nowhere, but no checked page has an element with that id.
 
-⚠ 1 route(s) could not be audited; they did not render:
+⚠ 1 page could not be checked because it did not render:
     /down  (HTTP 500)
-  Landmark coverage for these routes is unknown, not clean.
+  Whether this page has a working skip link is unknown.
+
+Of 4 pages that rendered, 1 had landmark problems and 1 linked to a missing #id.
+Each page needs exactly one <main id="main-content">, exactly one skip link pointing at it, and every #link must point at an id that exists on some page.
 ```
 
 

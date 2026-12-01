@@ -22,6 +22,7 @@ import process from "node:process";
 import { auditRoutes, collectAppRouterRoutes, defaultConcurrency, summarize, DEFAULT_ROUTE_TIMEOUT_MS } from "./index.js";
 
 const args = process.argv.slice(2);
+const pages = (count: number) => `${count} ${count === 1 ? "page" : "pages"}`;
 const hasFlag = (flag: string) => args.includes(flag);
 const readArg = (flag: string): string | undefined => {
   const index = args.indexOf(flag);
@@ -106,7 +107,7 @@ const run = async (): Promise<number> => {
     return 2;
   }
 
-  console.log(`Auditing ${routes.length} routes at ${baseUrl} for main-landmark ownership.`);
+  console.log(`Checking ${pages(routes.length)} at ${baseUrl} for one <main> landmark and a skip link.`);
   const results = await auditRoutes({
     baseUrl,
     routes,
@@ -132,40 +133,42 @@ const run = async (): Promise<number> => {
 
   for (const entry of report.unresolvedAnchors) {
     console.error(`\n✗ ${entry.route}`);
-    for (const anchor of entry.missing) console.error(`    Links to #${anchor}, which no audited route renders.`);
+    for (const anchor of entry.missing) console.error(`    Links to #${anchor}, but no checked page has an element with that id.`);
   }
 
   // Reported, never counted as a violation: failing the skip-link gate on an
   // unrelated outage is how a check earns a reputation for crying wolf.
   if (report.unauditable.length > 0) {
-    console.warn(`\n⚠ ${report.unauditable.length} route(s) could not be audited; they did not render:`);
+    const single = report.unauditable.length === 1;
+    console.warn(`\n⚠ ${pages(report.unauditable.length)} could not be checked because ${single ? "it" : "they"} did not render:`);
     for (const route of report.unauditable) {
       const reason = route.status && route.status >= 400
         ? `HTTP ${route.status}`
-        : route.issues.find((issue) => /error shell|Fetch failed/.test(issue)) ?? "no route output";
+        : route.issues.find((issue) => /error page|Fetch failed/.test(issue)) ?? "no page content";
       console.warn(`    ${route.route}  (${reason})`);
     }
-    console.warn("  Landmark coverage for these routes is unknown, not clean.");
+    console.warn(`  Whether ${single ? "this page has" : "these pages have"} a working skip link is unknown.`);
   }
 
   // Fatal on its own: a container that cannot reach the routes at all must not
   // produce "0 violations" and a green gate.
   if (report.timedOut.length > 0) {
-    console.error(`\n✗ ${report.timedOut.length} route(s) never answered:`);
+    console.error(`\n✗ ${pages(report.timedOut.length)} did not respond in time:`);
     for (const route of report.timedOut) console.error(`    ${route.route}  (${route.issues[0]})`);
-    console.error("\nThe audit could not run for these routes, so their landmark coverage is unproven.");
+    console.error("\nThe audit could not check these pages, so it cannot pass.");
     return 1;
   }
 
   if (report.violations.length > 0 || report.unresolvedAnchors.length > 0) {
     console.error(
-      `\n${report.violations.length} landmark problem(s) and ${report.unresolvedAnchors.length} route(s) linking to an id no page renders, across ${report.audited} rendered routes.`,
+      `\nOf ${pages(report.audited)} that rendered, ${report.violations.length} had landmark problems and ${report.unresolvedAnchors.length} linked to a missing #id.`,
     );
-    console.error(`Each route needs exactly one <main id="${target}"> with exactly one skip link to it, and every #anchor it links to must exist on some page.`);
+    console.error(`Each page needs exactly one <main id="${target}">, exactly one skip link pointing at it, and every #link must point at an id that exists on some page.`);
     return 1;
   }
 
-  console.log(`\n✅ ${report.audited} rendered routes own one <main id="${target}">, and every #anchor they link to exists`);
+  const subject = report.audited === 1 ? "The 1 page that rendered has" : `All ${report.audited} pages that rendered have`;
+  console.log(`\n✅ ${subject} one <main id="${target}"> and a skip link, and every #link points at an id that exists.`);
   return 0;
 };
 

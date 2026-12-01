@@ -153,7 +153,7 @@ export type HtmlInspection = {
 };
 
 export const inspectMainContentHtml = (html: string, options: LandmarkOptions = {}): HtmlInspection => {
-  const { mainId, patterns, unauditableMarkers } = resolveOptions(options);
+  const { mainId, skipLinkClass, patterns, unauditableMarkers } = resolveOptions(options);
   const mainTags = [...html.matchAll(/<\/?main\b[^>]*>/gi)].map((match) => match[0]);
   const openingMainTags = mainTags.filter((tag) => !/^<\/main\b/i.test(tag));
   const mainContentIdCount = countMatches(html, patterns.mainIdAttribute);
@@ -188,7 +188,7 @@ export const inspectMainContentHtml = (html: string, options: LandmarkOptions = 
     const flight = inspectFlightPayload(html, patterns);
     if (flight.hasMainWithTarget) {
       const flightIssues: string[] = [];
-      if (!flight.hasSkipLink) flightIssues.push(`Streamed route declares no skip link to #${mainId}.`);
+      if (!flight.hasSkipLink) flightIssues.push(`The page's streamed content has a <main id="${mainId}"> but no skip link pointing at it.`);
       return {
         mainCount: 1,
         mainContentIdCount: 1,
@@ -207,13 +207,13 @@ export const inspectMainContentHtml = (html: string, options: LandmarkOptions = 
     issues.push(`Expected exactly 1 id="${mainId}"; found ${mainContentIdCount} elements.`);
   }
   if (mainWithTargetCount !== 1) {
-    issues.push(`Expected id="${mainId}" on the route's <main>; found ${mainWithTargetCount}.`);
+    issues.push(`Expected id="${mainId}" on the page's <main>; found ${mainWithTargetCount}.`);
   }
   if (skipLinkCount !== 1) {
-    issues.push(`Expected exactly 1 skip link target; found ${skipLinkCount}.`);
+    issues.push(`Expected exactly 1 skip link (<a class="${skipLinkClass}" href="#${mainId}">); found ${skipLinkCount}.`);
   }
-  if (nestedMain) issues.push("Found nested <main> landmarks.");
-  if (errorShell) issues.push("Server returned an error shell instead of the route.");
+  if (nestedMain) issues.push("Found a <main> inside another <main>.");
+  if (errorShell) issues.push("Server returned an error page instead of this page.");
 
   return { mainCount: openingMainTags.length, mainContentIdCount, skipLinkCount, nestedMain, issues };
 };
@@ -364,7 +364,7 @@ const auditRoute = async (
       inPageAnchors: [],
       issues: [
         timedOut
-          ? `No response within ${Math.round(timeoutMs / 1000)}s.`
+          ? `No response within ${Math.round(timeoutMs / 1000)} seconds.`
           : `Fetch failed: ${error instanceof Error ? error.message : String(error)}`,
       ],
     };

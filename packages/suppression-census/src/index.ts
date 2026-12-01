@@ -39,20 +39,20 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   {
     key: "lintSuppressions",
     label: "inline lint suppressions",
-    remedy: "fix the finding, or narrow the disable to one line with a `--` reason",
+    remedy: "Fix the finding, or limit the disable to one line and give a reason after `--`.",
     // oxlint honours eslint-disable comments, so both spellings suppress; biome has its own.
     pattern: commentDirective(String.raw`(?:es|ox)lint-disable(?:-next-line|-line)?\b|biome-ignore\b`),
   },
   {
     key: "typeSuppressions",
     label: "type-checker suppressions",
-    remedy: "type the value, or narrow to @ts-expect-error with a reason",
+    remedy: "Type the value, or use @ts-expect-error with a reason so it fails once the error is gone.",
     pattern: commentDirective(String.raw`@ts-(?:ignore|expect-error|nocheck)\b`),
   },
   {
     key: "skippedTests",
     label: "skipped or todo tests",
-    remedy: "fix the test or delete it; a permanently skipped test is dead weight",
+    remedy: "Fix the test or delete it. A test that is always skipped checks nothing.",
     pattern: /\b(?:it|test|describe)\.(?:skip|todo)\s*\(/g,
   },
 ];
@@ -296,14 +296,18 @@ export type Verdict = {
 
 const RULE_LABELS: Record<string, { label: string; remedy: string }> = {
   disabledLintRules: {
-    label: "disabled lint rules",
-    remedy: "enforce the rule in the lint config instead of leaving it off",
+    label: "lint rules turned off",
+    remedy: "Turn the rule back on in the lint config and fix what it reports.",
   },
   overrideDisabledRules: {
-    label: "lint rules disabled by an override",
-    remedy: "enforce the rule in that override too, or fix the files it covers",
+    label: "lint rules turned off for some files",
+    remedy: "Remove the rule from that override and fix the files it covers.",
   },
 };
+
+/** The reader-facing name for a count key, such as "type-checker suppressions" for `typeSuppressions`. */
+export const labelFor = (key: string, categories: readonly Category[] = DEFAULT_CATEGORIES): string =>
+  categories.find((entry) => entry.key === key)?.label ?? RULE_LABELS[key]?.label ?? key;
 
 /**
  * Every baseline entry is a ceiling: lower it when the work earns it, never raise it.
@@ -326,29 +330,28 @@ export function compareToBaseline(
   for (const key of Object.keys(baseline)) {
     const actual = census.counts[key] ?? 0;
     const allowed = baseline[key] ?? 0;
-    const category = categories.find((entry) => entry.key === key);
-    const label = category?.label ?? RULE_LABELS[key]?.label ?? key;
-    const remedy = category?.remedy ?? RULE_LABELS[key]?.remedy ?? "fix the finding";
+    const label = labelFor(key, categories);
+    const remedy = categories.find((entry) => entry.key === key)?.remedy ?? RULE_LABELS[key]?.remedy ?? "Fix the finding.";
 
     if (actual > allowed) {
-      errors.push(`${label}: ${actual} (baseline ${allowed}, +${actual - allowed}): ${remedy}`);
+      errors.push(`${label} rose from ${allowed} to ${actual}. ${remedy}`);
       for (const hit of (census.hits[key] ?? []).slice(0, 10)) {
         errors.push(`    ${hit.file}:${hit.line}  ${hit.text.slice(0, 100)}`);
       }
       if (key === "disabledLintRules") {
-        for (const rule of census.lintRules?.disabled ?? []) errors.push(`    off: ${rule}`);
+        for (const rule of census.lintRules?.disabled ?? []) errors.push(`    turned off: ${rule}`);
       }
       if (key === "overrideDisabledRules") {
-        for (const rule of census.lintRules?.overrideDisabled ?? []) errors.push(`    off in an override: ${rule}`);
+        for (const rule of census.lintRules?.overrideDisabled ?? []) errors.push(`    turned off by an override: ${rule}`);
       }
     } else if (actual < allowed) {
-      improvements.push(`${label}: ${actual} (baseline ${allowed}): lower it to ${actual}`);
+      improvements.push(`${label} fell from ${allowed} to ${actual}. Set baseline.${key} to ${actual}.`);
     }
   }
 
   if (minimumTestFiles !== undefined && census.testFiles < minimumTestFiles) {
     errors.push(
-      `test files: ${census.testFiles} (floor ${minimumTestFiles}): a suite that shrinks is a suite that got easier to pass`,
+      `test files fell to ${census.testFiles}, below the minimum of ${minimumTestFiles}. A suite with fewer tests is easier to pass, so restore the deleted tests.`,
     );
   }
 

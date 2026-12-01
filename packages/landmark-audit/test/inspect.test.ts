@@ -31,7 +31,7 @@ describe("inspectMainContentHtml", () => {
 
     const nested = inspectMainContentHtml('<a class="skip-link" href="#main-content">Skip</a><main id="main-content"><main></main></main>');
     assert.equal(nested.nestedMain, true);
-    assert.ok(nested.issues.some((issue) => /nested/.test(issue)));
+    assert.ok(nested.issues.some((issue) => /<main> inside another <main>/.test(issue)));
   });
 
   it("counts the skip link by class, not every link to the id", () => {
@@ -78,9 +78,9 @@ describe("inspectMainContentHtml", () => {
     assert.ok(inspectMainContentHtml(html).issues.length > 0, "the default id does not match");
   });
 
-  it("names an error shell instead of judging its landmark", () => {
+  it("names an error page instead of judging its landmark", () => {
     const result = inspectMainContentHtml("<div>__DEV_ERROR__</div>", { unauditableMarkers: ["__DEV_ERROR__"] });
-    assert.ok(result.issues.some((issue) => /error shell/.test(issue)));
+    assert.ok(result.issues.some((issue) => /error page/.test(issue)));
   });
 });
 

@@ -8,12 +8,20 @@ Fail CI when your codebase gains a new way of ignoring a check, such as an `esli
 
 ```console
 $ suppression-census
-❌ SUPPRESSIONS ROSE:  (lintSuppressions 1/1, typeSuppressions 2/1, skippedTests 1/0, …)
 
-  ❌ type-checker suppressions: 2 (baseline 1, +1): type the value, or narrow to @ts-expect-error with a reason
-  ❌     src/c.ts:1  // @ts-ignore
-  ❌ skipped or todo tests: 1 (baseline 0, +1): fix the test or delete it; a permanently skipped test is dead weight
-  ❌     test/b.test.ts:2  it.skip("flaky", () => {});
+❌ Suppressions rose above the baseline. Scanned 5 files, including 2 test files.
+
+  inline lint suppressions              1 of 1 allowed
+  type-checker suppressions             2 of 1 allowed
+  skipped or todo tests                 1 of 0 allowed
+  lint rules turned off                 0 of 0 allowed
+  lint rules turned off for some files  0 of 0 allowed
+
+  ❌ type-checker suppressions rose from 1 to 2. Type the value, or use @ts-expect-error with a reason so it fails once the error is gone.
+        src/b.ts:1  // @ts-expect-error legacy shape
+        src/c.ts:1  // @ts-ignore
+  ❌ skipped or todo tests rose from 0 to 1. Fix the test or delete it. A test that is always skipped checks nothing.
+        test/b.test.ts:2  it.skip("flaky", () => {});
 ```
 
 ## Why
@@ -95,8 +103,8 @@ Run that script in CI, a pre-push hook, or both.
 - **Something fell.** The command still passes, and it prints the lower number to write into your baseline:
 
   ```console
-  ⚠ BASELINE IS LOOSE. Tighten it in suppression-census.json:
-    ⚠ inline lint suppressions: 0 (baseline 1): lower it to 0
+  ⚠ Some counts fell. Lower the baseline in suppression-census.json to keep the improvement:
+    ⚠ inline lint suppressions fell from 1 to 0. Set baseline.lintSuppressions to 0.
   ```
 
   Lowering the baseline in the same pull request that removed the suppression keeps the improvement locked in and visible in review.
