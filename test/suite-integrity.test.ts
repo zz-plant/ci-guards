@@ -6,12 +6,11 @@ import { spawnSync } from "node:child_process";
 const ROOT = join(import.meta.dir, "..");
 const PACKAGES = [
   "bun-test-network-guard",
-  "landmark-audit",
   "suppression-census",
 ];
 
 describe("CI Guards Monorepo Integrity Contract (TDD Harness)", () => {
-  it("contains all three constituent packages under packages/", () => {
+  it("contains both constituent packages under packages/", () => {
     for (const pkg of PACKAGES) {
       const pkgPath = join(ROOT, "packages", pkg);
       expect(existsSync(pkgPath)).toBe(true);

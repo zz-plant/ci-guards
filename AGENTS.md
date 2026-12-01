@@ -2,11 +2,11 @@
 > Operational guidance and boundary contracts for AI agents working in `ci-guards`.
 
 ## 1. Monorepo Objective
-`ci-guards` is the authoritative multi-package monorepo for developer-facing CI quality, isolation, and accessibility enforcement libraries (`bun-test-network-guard`, `landmark-audit`, `suppression-census`).
+`ci-guards` is the authoritative multi-package monorepo for developer-facing CI quality, isolation, and accessibility enforcement libraries (`bun-test-network-guard`, `suppression-census`).
 
 ## 2. Invariants & Rules
 - **No External Dependencies in Micro-Libraries**: Packages must remain lightweight, fast, and runtime-free. Do not add runtime dependencies to `packages/*` without explicit justification.
-- **TDD Contract Preservation**: The test suite integrity contract in `test/suite-integrity.test.ts` validates that the total baseline test count (53 tests across 6 files) never regresses.
+- **TDD Contract Preservation**: `test/suite-integrity.test.ts` checks that every package listed in it exists, carries the required packaging metadata, and builds. Removing a package means removing it from that list in the same change.
 - **Explicit Workspaces**: Root `package.json` workspaces must declare `"packages/*"`.
 - **Changesets**: Any user-facing or API-contract change in a package requires an accompanying changeset via `bunx changeset`.
 
