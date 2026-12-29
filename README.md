@@ -4,7 +4,7 @@
 [![Bun](https://img.shields.io/badge/runtime-bun-black?logo=bun)](https://bun.sh)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A consolidated suite of zero-overhead, developer-facing quality and security gates for TypeScript and Bun applications.
+Two CI checks for TypeScript projects. One stops `bun test` from reaching the network. The other fails a build that adds new ignore comments or skipped tests.
 
 ## Packages
 
