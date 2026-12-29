@@ -21,6 +21,8 @@ Each package is self-contained with zero runtime dependencies. Drop them into yo
 
 Blocks all outbound network requests during `bun test` while keeping localhost requests working:
 
+![The same test run twice. Without the guard, a call to api.example.com fails, the code falls back to an old price, and bun test reports 1 pass. With the guard, the test fails and the error names the call and its line, src/price.ts:4.](docs/images/network-guard.svg)
+
 ```bash
 bun add --dev bun-test-network-guard
 ```
@@ -41,6 +43,8 @@ TEST_ALLOW_NETWORK=1 bun test
 ### 2. `suppression-census` — Zero Suppression Creep
 
 Fails CI when a PR introduces a new `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `biome-ignore`, or skipped test:
+
+![suppression-census run twice. Before a pull request, 1 of 1 type-checker suppressions is allowed and the check passes. After the pull request adds a ts-ignore and skips a test, the counts are 2 of 1 and 1 of 0, and the check fails and lists both lines.](docs/images/suppression-census.svg)
 
 ```bash
 bun add --dev suppression-census
